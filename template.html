@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peninsula events</title>
+<style>
+  :root {
+    --bg: #f3f4f1; --card: #ffffff; --ink: #1d2327; --muted: #69737a; --line: #dde1e3; --accent: #1f6fb2;
+    --c-outdoors: #2f7d4f; --c-arts: #8a4fb5; --c-theater: #b8452f; --c-music: #c27c12;
+    --c-sports: #1f6fb2; --c-breweries: #8a6a2f; --c-community: #5b6670;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111518; --card: #1a2025; --ink: #e8ecee; --muted: #94a0a8; --line: #2c353c; --accent: #6db3f2;
+      --c-outdoors: #5fbf84; --c-arts: #c194e6; --c-theater: #f08a70; --c-music: #f2b552;
+      --c-sports: #6db3f2; --c-breweries: #d4b27a; --c-community: #a3aeb6;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .filters { display: grid; gap: 6px; margin-top: 8px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); width: 44px; }
+  button.pill { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); padding: 3px 11px; border-radius: 999px; cursor: pointer; }
+  button.pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button.pill .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  button.pill.focus { border-style: dashed; }
+  input[type=search] { font: inherit; font-size: 14px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); min-width: 200px; flex: 1; max-width: 340px; }
+  main { padding: 12px 16px 40px; max-width: 900px; margin: 0 auto; }
+  .day { margin: 18px 0 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    display: flex; gap: 8px; align-items: baseline; }
+  .day .rel { color: var(--accent); }
+  .ev { display: grid; grid-template-columns: 74px 1fr; gap: 10px; background: var(--card); border: 1px solid var(--line);
+    border-left: 4px solid var(--cat); border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; }
+  .ev .time { font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .ev .time.tbd { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .ev a.title { color: var(--ink); font-weight: 650; text-decoration: none; }
+  .ev a.title:hover { text-decoration: underline; }
+  .ev .info { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tag { font-size: 11px; font-weight: 700; color: var(--cat); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 6px; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+  section.extra { margin-top: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  section.extra h2 { margin: 0 0 4px; font-size: 16px; }
+  section.extra ul { margin: 8px 0 0; padding-left: 18px; columns: 2 260px; font-size: 14px; }
+  section.extra li { margin-bottom: 4px; break-inside: avoid; }
+  section.extra a { color: var(--accent); }
+  .bad { color: #c2492c; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Kenai Peninsula events</h1>
+    <span class="meta" id="meta"></span>
+  </div>
+  <div class="filters">
+    <div class="row"><span class="lbl">When</span><span id="when"></span></div>
+    <div class="row"><span class="lbl">Where</span><span id="where"></span></div>
+    <div class="row"><span class="lbl">What</span><span id="what"></span></div>
+    <div class="row"><span class="lbl"></span><input type="search" id="q" placeholder="Search titles, venues…"></div>
+  </div>
+</header>
+<main>
+  <div id="list"></div>
+  <section class="extra">
+    <h2>Also worth checking</h2>
+    <div class="meta">These places post events in a way this page can't read automatically (often Facebook or Instagram).</div>
+    <ul id="also"></ul>
+  </section>
+  <section class="extra">
+    <h2>Sources</h2>
+    <div class="meta">High school sports show home games only. This page rebuilds itself every 6 hours.</div>
+    <ul id="sources"></ul>
+  </section>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const CATS = [
+  ["Outdoors", "--c-outdoors"], ["Fine arts", "--c-arts"], ["Theater", "--c-theater"], ["Music", "--c-music"],
+  ["Sports", "--c-sports"], ["Breweries", "--c-breweries"], ["Community", "--c-community"],
+];
+const FOCUS = ["Outdoors", "Fine arts", "Theater", "Music"];
+const WHEN = [["week", "Next 7 days"], ["weekend", "This weekend"], ["month", "Next 30 days"], ["all", "Everything"]];
+const TOWNS = [...DATA.towns, "Nearby"];
+const tz = "America/Anchorage";
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem("pen-events") || "null"); } catch (e) {}
+const state = saved || { when: "month", towns: TOWNS.slice(), cats: CATS.map(c => c[0]), q: "" };
+state.q = "";
+const save = () => { try { localStorage.setItem("pen-events", JSON.stringify(state)); } catch (e) {} };
+
+const fmtDay = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "short", day: "numeric" });
+const fmtTime = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
+const fmtShort = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" });
+const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const catVar = c => (CATS.find(x => x[0] === c) || CATS[6])[1];
+const townOf = e => DATA.towns.includes(e.town) ? e.town : "Nearby";
+
+function pills(el, items, isOn, onClick) {
+  el.innerHTML = "";
+  items.forEach(([val, label, color, cls]) => {
+    const b = document.createElement("button");
+    b.className = "pill" + (cls ? " " + cls : "");
+    b.setAttribute("aria-pressed", isOn(val));
+    b.innerHTML = (color ? `<span class="dot" style="background:var(${color})"></span>` : "") + esc(label);
+    b.onclick = () => { onClick(val); save(); render(); };
+    el.appendChild(b);
+  });
+}
+const toggle = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+
+function range() {
+  const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0);
+  const add = n => new Date(start.getTime() + n * 864e5);
+  if (state.when === "week") return [start, add(7)];
+  if (state.when === "month") return [start, add(30)];
+  if (state.when === "weekend") {
+    const dow = now.getDay();
+    const toFri = (5 - dow + 7) % 7;
+    const fri = dow === 6 ? add(-1) : dow === 0 ? add(-2) : add(toFri);
+    return [dow === 6 || dow === 0 ? start : fri, new Date(fri.getTime() + 3 * 864e5)];
+  }
+  return [start, add(400)];
+}
+
+function render() {
+  pills(document.getElementById("when"), WHEN.map(([v, l]) => [v, l]), v => state.when === v, v => state.when = v);
+  pills(document.getElementById("where"), [["*", "All"], ...TOWNS.map(t => [t, t])],
+    v => v === "*" ? state.towns.length === TOWNS.length : state.towns.includes(v),
+    v => state.towns = v === "*" ? TOWNS.slice() : (state.towns.length === TOWNS.length ? [v] : toggle(state.towns, v)));
+  const isFocus = state.cats.length === FOCUS.length && FOCUS.every(c => state.cats.includes(c));
+  pills(document.getElementById("what"),
+    [["*", "All"], ["focus", "Outdoors + arts", null, "focus"], ...CATS.map(([c, v]) => [c, c, v])],
+    v => v === "*" ? state.cats.length === CATS.length : v === "focus" ? isFocus : state.cats.includes(v),
+    v => state.cats = v === "*" ? CATS.map(c => c[0]) : v === "focus" ? FOCUS.slice()
+      : (state.cats.length === CATS.length ? [v] : toggle(state.cats, v)));
+
+  const [a, b] = range(), q = state.q.trim().toLowerCase();
+  const evs = DATA.events.filter(e => {
+    const s = new Date(e.start), f = e.end ? new Date(e.end) : s;
+    return f >= a && s < b && state.towns.includes(townOf(e)) && state.cats.includes(e.category) &&
+      (!q || (e.title + " " + e.venue + " " + e.source + " " + e.town).toLowerCase().includes(q));
+  });
+
+  const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + 864e5));
+  const groups = new Map();
+  for (const e of evs) {
+    // events already running (multi-day shows) are listed under today
+    const s = new Date(e.start), k = s < a ? dayKey(a) : dayKey(s);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  const list = document.getElementById("list");
+  if (!evs.length) { list.innerHTML = `<div class="empty">No events match these filters.</div>`; return; }
+  list.innerHTML = [...groups.entries()].map(([k, items]) => {
+    const d = new Date(k + "T12:00:00-09:00");
+    const rel = k === today ? "Today" : k === tomorrow ? "Tomorrow" : "";
+    return `<div class="day">${esc(fmtDay.format(d))}${rel ? `<span class="rel">${rel}</span>` : ""}</div>` +
+      items.map(e => {
+        const s = new Date(e.start), f = e.end ? new Date(e.end) : null;
+        const multi = f && dayKey(f) !== dayKey(s);
+        const time = e.allDay ? `<div class="time tbd">${e.category === "Sports" ? "Time TBA" : "All day"}</div>`
+          : `<div class="time">${esc(fmtTime.format(s))}</div>`;
+        const info = [e.venue && e.venue !== e.source ? e.venue : "", e.town, e.source,
+          multi ? `runs ${fmtShort.format(s)}–${fmtShort.format(f)}` : "", e.note].filter(Boolean).map(esc).join(" · ");
+        return `<div class="ev" style="--cat:var(${catVar(e.category)})">${time}<div>
+          <span class="tag">${esc(e.category)}</span><a class="title" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>
+          <div class="info">${info}</div></div></div>`;
+      }).join("");
+  }).join("");
+  document.getElementById("meta").textContent =
+    `${evs.length} events · updated ${new Date(DATA.generated).toLocaleString("en-US", { timeZone: tz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+}
+
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+document.getElementById("also").innerHTML = DATA.checkAlso.map(x =>
+  `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a> <span class="meta">${esc(x.category)}</span></li>`).join("");
+document.getElementById("sources").innerHTML = DATA.sources.map(s =>
+  `<li><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.name)}</a> <span class="meta ${s.ok ? "" : "bad"}">${s.ok ? s.count + " events" : "couldn't load"}</span></li>`).join("");
+render();
+</script>
+</body>
+</html>

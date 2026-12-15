@@ -1,0 +1,5 @@
+# Built by collect.py (GitHub rebuilds these every 6 hours)
+index.html
+data.json
+__pycache__/
+.DS_Store
