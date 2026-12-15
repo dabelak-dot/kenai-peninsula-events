@@ -63,6 +63,17 @@ SOURCES = [
     # Breweries (only Grace Ridge publishes a readable calendar)
     {"name": "Grace Ridge Brewing", "kind": "squarespace", "url": "https://graceridgebrewing.com/calendar",
      "town": "Homer", "category": "Breweries", "link": "https://graceridgebrewing.com/calendar"},
+    # Adult recreation at the Soldotna Regional Sports Complex (Finnly booking schedules)
+    {"name": "Soldotna Field House", "kind": "finnly", "host": "soldotnafh", "schedule": 762,
+     "town": "Soldotna", "category": "Adult rec", "venue": "Soldotna Field House",
+     "link": "https://soldotnafh.finnlyconnect.com/schedule/762",
+     # only the city's public "Activity:" sessions, minus kids' programs and all-day open hours
+     "keep": r"^Activity:", "drop": r"youth|tots?\b|grades|kids|homeschool|open gym|walking track"},
+    {"name": "Soldotna Ice Arena", "kind": "finnly", "host": "soldotnaice", "schedule": 767,
+     "town": "Soldotna", "category": "Adult rec", "venue": "Soldotna Ice Arena",
+     "link": "https://soldotnaice.finnlyconnect.com/schedule/767",
+     "keep": r"public skate|rusty blades|adult|stick ?(&|and|n) ?puck|drop[- ]in|broomball|curling|open hockey",
+     "drop": r"tots|homeschool lts|private"},
     # High school sports: home games only (ArbiterLive school calendars)
     {"name": "Soldotna High School", "kind": "arbiter", "id": 21192, "town": "Soldotna",
      "category": "Sports", "link": "https://arbiterlive.com/School/Calendar/21192"},
@@ -88,6 +99,7 @@ CHECK_ALSO = [
     ("Community", "Peninsula Clarion community calendar", "https://events.peninsulaclarion.com/cal"),
     ("Community", "Homer News community calendar", "https://events.homernews.com/cal"),
     ("Sports", "All Homer High team schedules", "https://kpbsd.org/schools/homer-high/athletics/"),
+    ("Adult rec", "Soldotna Field House hours, open gym and drop-in info", "https://www.soldotna.org/departments/parks_recreation/field_house.php"),
 ]
 
 # Title keywords that set the category (checked in this order). Sports games keep "Sports".
@@ -241,7 +253,45 @@ def fetch_arbiter(src, start, end):
     return out
 
 
-READERS = {"tribe": fetch_tribe, "squarespace": fetch_squarespace,
+def fetch_finnly(src, start, end):
+    """Finnly Connect facility schedules (the bookings are embedded in the schedule page)."""
+    page = get(f"https://{src['host']}.finnlyconnect.com/schedule/{src['schedule']}")
+    first = page.find('{"EventId"')
+    bookings, _ = json.JSONDecoder().raw_decode(page[page.rfind("[", 0, first):])
+    keep, drop = re.compile(src["keep"], re.I), re.compile(src["drop"], re.I)
+    out = []
+    for b in bookings:
+        kind, desc = b.get("EventTypeName") or "", clean(b.get("Description"))
+        text = kind + " " + desc
+        if kind == "Conflict" or not keep.search(desc if src["keep"].startswith("^") else text) or drop.search(text):
+            continue
+        s = datetime.fromisoformat(b["start"]).replace(tzinfo=AK)
+        f = datetime.fromisoformat(b["end"]).replace(tzinfo=AK)
+        if f < start or s > end:
+            continue
+        out.append(dict(title=finnly_title(kind, desc), s=s, f=f))
+    events, seen = [], set()
+    for e in out:  # one booking often covers several courts or rinks: list it once
+        if (e["title"], e["s"]) not in seen:
+            seen.add((e["title"], e["s"]))
+            events.append(event(src, e["title"], e["s"], e["f"], False, venue=src["venue"], url=src["link"])
+                          | {"category": src["category"]})
+    return events
+
+
+def finnly_title(kind, desc):
+    """'Activity: Adult Coed Flag Football Adult Coed Flag' -> 'Adult Coed Flag Football'."""
+    if kind.lower().startswith("rusty blades"):
+        return kind.replace("Rusty Blades", "Rusty Blades adult hockey")
+    words = re.sub(r"^Activity:\s*", "", desc).replace("Artic", "Arctic").split() or kind.split()
+    for k in range(2, len(words)):  # cut where the opening words start repeating
+        if words[k:k + 2] == words[:2]:
+            words = words[:k]
+            break
+    return " ".join(words)
+
+
+READERS = {"tribe": fetch_tribe, "squarespace": fetch_squarespace, "finnly": fetch_finnly,
            "ticketleap": fetch_ticketleap, "arbiter": fetch_arbiter}
 
 

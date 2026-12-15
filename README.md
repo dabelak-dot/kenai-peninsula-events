@@ -27,6 +27,7 @@ You can also build it on your own computer:
 | Fine arts, music | Homer Council on the Arts, Bunnell Street Arts Center, Pratt Museum |
 | Outdoors | Kenai Watershed Forum, Cook Inletkeeper, Center for Alaskan Coastal Studies, Kachemak Heritage Land Trust |
 | Breweries | Grace Ridge Brewing |
+| Adult rec | Soldotna Field House and Ice Arena public sessions (drop-in soccer and futsal, adult flag football, ping pong, disc golf, public skate, Rusty Blades adult hockey, adult sync skating) |
 | High school sports | ArbiterLive schedules for Soldotna, Kenai Central, Homer, Nikiski and Ninilchik (home games only), plus school concerts and plays |
 
 Some places (Kenai River Brewing, St. Elias, Homer Brewing, the Cooper Landing chamber, the

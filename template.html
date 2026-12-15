@@ -8,14 +8,14 @@
   :root {
     --bg: #f3f4f1; --card: #ffffff; --ink: #1d2327; --muted: #69737a; --line: #dde1e3; --accent: #1f6fb2;
     --c-outdoors: #2f7d4f; --c-arts: #8a4fb5; --c-theater: #b8452f; --c-music: #c27c12;
-    --c-sports: #1f6fb2; --c-breweries: #8a6a2f; --c-community: #5b6670;
+    --c-sports: #1f6fb2; --c-rec: #0e8a8a; --c-breweries: #8a6a2f; --c-community: #5b6670;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #111518; --card: #1a2025; --ink: #e8ecee; --muted: #94a0a8; --line: #2c353c; --accent: #6db3f2;
       --c-outdoors: #5fbf84; --c-arts: #c194e6; --c-theater: #f08a70; --c-music: #f2b552;
-      --c-sports: #6db3f2; --c-breweries: #d4b27a; --c-community: #a3aeb6;
+      --c-sports: #6db3f2; --c-rec: #4fd1c5; --c-breweries: #d4b27a; --c-community: #a3aeb6;
       color-scheme: dark;
     }
   }
@@ -80,7 +80,7 @@
   </section>
   <section class="extra">
     <h2>Sources</h2>
-    <div class="meta">High school sports show home games only. This page rebuilds itself every 6 hours.</div>
+    <div class="meta">High school sports show home games only. Adult rec lists the city's public drop-in sessions at the Soldotna Field House and Ice Arena. This page rebuilds itself every 6 hours.</div>
     <ul id="sources"></ul>
   </section>
 </main>
@@ -88,7 +88,7 @@
 const DATA = /*__DATA__*/null;
 const CATS = [
   ["Outdoors", "--c-outdoors"], ["Fine arts", "--c-arts"], ["Theater", "--c-theater"], ["Music", "--c-music"],
-  ["Sports", "--c-sports"], ["Breweries", "--c-breweries"], ["Community", "--c-community"],
+  ["Sports", "--c-sports"], ["Adult rec", "--c-rec"], ["Breweries", "--c-breweries"], ["Community", "--c-community"],
 ];
 const FOCUS = ["Outdoors", "Fine arts", "Theater", "Music"];
 const WHEN = [["week", "Next 7 days"], ["weekend", "This weekend"], ["month", "Next 30 days"], ["all", "Everything"]];
@@ -99,6 +99,9 @@ let saved = null;
 try { saved = JSON.parse(localStorage.getItem("pen-events") || "null"); } catch (e) {}
 const state = saved || { when: "month", towns: TOWNS.slice(), cats: CATS.map(c => c[0]), q: "" };
 state.q = "";
+// categories added since the filters were saved start out switched on
+for (const [c] of CATS) if (!(state.allCats || []).includes(c) && !state.cats.includes(c)) state.cats.push(c);
+state.allCats = CATS.map(c => c[0]);
 const save = () => { try { localStorage.setItem("pen-events", JSON.stringify(state)); } catch (e) {} };
 
 const fmtDay = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "short", day: "numeric" });
@@ -106,7 +109,7 @@ const fmtTime = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric"
 const fmtShort = new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" });
 const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const catVar = c => (CATS.find(x => x[0] === c) || CATS[6])[1];
+const catVar = c => (CATS.find(x => x[0] === c) || CATS[CATS.length - 1])[1];
 const townOf = e => DATA.towns.includes(e.town) ? e.town : "Nearby";
 
 function pills(el, items, isOn, onClick) {
